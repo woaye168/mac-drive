@@ -1,0 +1,19 @@
+{
+  "schema":1,"id":"local.tahoe-duo","version":"0.2.0",
+  "name":{"zh-CN":"Tahoe 双 USB 直通","en-US":"Tahoe USB Duo"},
+  "description":{"zh-CN":"通过 QEMU 连接 macos-tahoe 的外置蓝牙和 Wi-Fi，不修改 Windows 驱动。","en-US":"Connect two dedicated USB adapters to macos-tahoe via QEMU."},
+  "license":"MIT","platforms":["windows-x64"],
+  "engines":{"reims-go":">=0.3.1","pluginApi":"^1.0.0","uiApi":"^1.0.0 || ^2.0.0","bridgeApi":"^1.0.0"},
+  "entry":{"sidecar":"Duo.exe","panelDir":"panel"},
+  "permissions":["vm:read","ui:slot","qmp:write","fs:plugin_data"],
+  "contributes":{
+    "hooks":[{"event":"vm.afterStart"}],
+    "panels":[{"id":"duo","slot":"settings.plugin","entry":"duo.html","height":420,"title":{"zh-CN":"Tahoe 双 USB 直通","en-US":"Tahoe USB Duo"}}],
+    "commands":[
+      {"id":"status","title":{"zh-CN":"刷新状态","en-US":"Status"}},
+      {"id":"auto","title":{"zh-CN":"设置启动重连","en-US":"Set reconnect"}},
+      {"id":"attach","title":{"zh-CN":"连接两台设备","en-US":"Connect both"}},
+      {"id":"release","title":{"zh-CN":"释放两台设备","en-US":"Release both"}}
+    ]
+  }
+}

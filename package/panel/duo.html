@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Tahoe USB Duo</title>
+<style>
+body{font:13px/1.5 system-ui;color:CanvasText;background:Canvas;margin:14px}header,article,footer,section{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,article{justify-content:space-between}article{padding:14px 0;border-bottom:1px solid #8884}small,aside{color:GrayText}small,output{display:block}output{max-width:320px;overflow-wrap:anywhere}button{font:inherit;color:inherit;background:Canvas;border:1px solid #8886;border-radius:7px;padding:5px 10px;cursor:pointer}button:disabled{opacity:.5}button[data-c=attach]{background:#0764ca;color:white}footer{margin:14px 0 8px}label{white-space:nowrap}#note{overflow-wrap:anywhere;margin:8px 0;color:#be7520}input{vertical-align:middle}
+</style>
+<header><strong>macos-tahoe · USB 直通</strong><small id="clock"></small><button data-c="status">刷新状态</button></header>
+<main></main>
+<footer><button data-c="attach">连接两台</button><button data-c="release">释放两台</button></footer>
+<aside>启动重连仅在下次 Reims-Go 启动虚拟机时生效。手动释放不会关闭重连。连接时设备由虚拟机独占。</aside>
+<div role="status" id="note"></div>
+<script>
+const el=id=>document.getElementById(id), keys=['bt','wifi'];
+for(const k of keys){
+ const title=k==='bt'?'蓝牙 · Broadcom  /  0A5C:21E2 · 端口 6':'Wi-Fi · RTL8188EU  /  0BDA:8179 · 端口 5';
+ document.querySelector('main').insertAdjacentHTML('beforeend',`<article><div><strong>${title}</strong><output id="${k}">待检查</output><small id="${k}Time"></small></div><section><label><input type="checkbox" id="${k}Auto" disabled>启动重连</label><button data-c="attach" data-k="${k}">连接</button><button data-c="release" data-k="${k}">释放</button></section></article>`);
+}
+let seq=0,pending=null,started=false,instance='',lastAction='';
+function finish(r,error){
+ const {manual,command,timer}=pending;clearTimeout(timer);pending=null;
+ for(const k of keys){
+  el(k).textContent=r?.[k]||'状态未知';el(k+'Time').textContent=r?.[k+'Time']?'连接于 '+r[k+'Time']:'';
+  const flag=r?.[k==='bt'?'autoBt':'autoWifi'];el(k+'Auto').checked=flag===true;el(k+'Auto').disabled=typeof flag!=='boolean';
+ }
+ document.querySelectorAll('button').forEach(b=>b.disabled=false);
+ if(r?.instance&&instance&&instance!==r.instance) lastAction='虚拟机实例已变化，状态已重新查询。';
+ if(r?.instance)instance=r.instance;
+ if(manual)lastAction=error||(!r?.message&&command==='auto'?'启动偏好已保存。':keys.map(k=>r?.[k]).filter(t=>t&&/撤销|失败|冲突|请刷新|多个/.test(t)).join('；'));
+ el('note').textContent=error||r?.message||lastAction;
+ el('clock').textContent=error?'查询失败':'更新于 '+new Date().toLocaleTimeString();
+}
+function run(command,target='both',manual=true){
+ if(pending)return;
+ const id=String(++seq),args={target};if(command==='auto')args.enabled=el(target+'Auto').checked;
+ pending={id,command,manual,timer:setTimeout(()=>finish(null,'超时，状态未知，请刷新'),14500)};
+ document.querySelectorAll('button,input').forEach(b=>b.disabled=true);
+ if(manual)el('note').textContent='正在处理…';
+ parent.postMessage({type:'reims:rpc',id,method:'command.invoke',params:{command,args}},'*');
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>run(b.dataset.c,b.dataset.k));
+for(const k of keys)el(k+'Auto').onchange=()=>run('auto',k);
+window.addEventListener('message',e=>{
+ if(e.source!==parent||!e.data)return;const m=e.data;
+ if(m.type==='reims:theme'){
+  document.documentElement.style.colorScheme=m.appearance==='dark'?'dark':'light';
+  if(!started){started=true;run('status')}
+ }
+ if(m.type==='reims:rpc-result'&&pending&&m.id===pending.id)finish(m.ok?m.result:null,m.ok?'':m.error||'查询失败');
+});
+setInterval(()=>{if(started&&!document.hidden&&!pending)run('status','both',false)},5000);
+</script></html>
