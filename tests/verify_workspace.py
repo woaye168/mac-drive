@@ -34,5 +34,6 @@ for record in meta['files']:
         for file in ('tools/lab/Start-Lab.ps1','tools/isolation/N1-Isolate.py'):
             require(record['sha256'] in read(file).lower(),f'hash mismatch: {file}')
 require('..\\guest\\Tahoe-Check.sh' in read('tools/lab/LabGuest.ps1'),'guest path')
+require('..\\guest\\airport_chain.py' in read('tools/lab/LabGuest.ps1') and (root/'tools/guest/airport_chain.py').is_file(),'native chain reporter')
 require(json.loads(read('plugins/tahoe-duo/package/plugin.json'))['id']=='local.tahoe-duo','plugin ID')
 print(f'PASS: {len(md)} active docs, {len(scripts)} Python files, combined guest syntax, pinned inputs and lab references')

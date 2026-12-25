@@ -11,7 +11,7 @@
 
 ## 从哪里继续
 
-1. 在项目根目录运行 `pwsh -NoProfile -File ./tools/Check-Workspace.ps1` 和 `pwsh -NoProfile -File ./tools/lab/LabStatus.ps1`。不自动启动。确认磁盘身份、进程、剩余资源和 [恢复路径](docs/recovery.md)。不重复 `--stage`，不调用旧生产脚本。
+1. 在项目根目录运行 `pwsh -NoProfile -File ./tools/Check-Workspace.ps1` 和 `pwsh -NoProfile -File ./tools/lab/LabStatus.ps1`。仅为初筛。确认关机后按 [恢复手册](docs/recovery.md) 核对 `-Lab` 小文件、`--verify` 三件套、双盘 `info` 与 `check` 及内存余量，不能用初筛代替。不要重新 `--stage`，不调用旧生产脚本。
 2. **N1 的授权仅覆盖已经结束的无卡实验。下一步 N2 需要用户明确同意接入实体网卡。** 未获同意只做盘点。生产部署、恢复写入、清除底本均未授权。没有需要用户立即准备的热点或密码。
 3. 授权后按 [运行手册](docs/operations.md) 从当前 N1 复启，先复核无卡健康，再仅接 `0BDA:8179` 至 `xhci.0:5`。在同一启动周期核实 USB → 原生驱动匹配 → Apple 无线接口；出现卡死、崩溃、显卡或默认路由回归就停止，不强杀。N3 菜单扫描、N4 热点和无线独立流量、N5 与蓝牙共存、N6 正式部署是后续目标。
 
@@ -20,3 +20,5 @@
 实验根 `D:\Reims-Lab\P1a`，活动实例在 `root`；`N1\before` 是唯一与 N1 隔离前数据配套的恢复底本，约 41.25 GiB，**不是缓存**。B0 没有实验 SSH 授权，不能覆盖实验盘。目录、SSH 前提及边界见 [架构](docs/architecture.md)。[构建与补丁](drivers/rtl8188eu-airport/README.md) · [技术决策](docs/decisions.md) · [不可变摘要](manifests/artifacts.json)。
 
 下一次改变阶段时替换本页的当前事实、时间、未决项和授权状态；历史结果写入独立实验记录，禁止把预计结果写成完成。
+
+**可接手不等于仅靠 Git 就能接管机器。** 请另核实 E、B0、工具链、本机 `local/guest.pin`、SSH 授权及实物。历史 N1 ZIP 已清理，仍能用留存引导在内存重放逻辑盘；没有再次在线重编、实盘整套回退、N2 真实设备树或 N4 无线流量验证。参见 [交接验收](docs/handoff-audit.md)。

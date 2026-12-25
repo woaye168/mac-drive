@@ -6,6 +6,8 @@ $session=Get-LabGuestIdentity
 $lab=$session.Lab;$options=$session.Options
 $script=[IO.File]::ReadAllText("$PSScriptRoot\..\guest\Tahoe-Check.sh").Replace("`r",'')
 if($Report -in 'airport','n1'){
+ $chain=[IO.File]::ReadAllText("$PSScriptRoot\..\guest\airport_chain.py").Replace("`r",'')
+ $script+="`nsysctl -n kern.boottime`nuname -r`n/usr/bin/python3 -B - <<'END_AIRPORT_CHAIN'`n$chain`nEND_AIRPORT_CHAIN`n"
  $script+="`n"+@'
 kmutil showloaded 2>/dev/null | awk '
  /com\.apple\.iokit\.IOSkywalkFamily /{sky=1}
@@ -23,8 +25,6 @@ spctl --status
 if($Report -eq 'n1'){
  if(!($lab -match 'named usb-host objects: 0$') -or !($lab -match '^0bda:8179 .* absent$')){throw 'N1 requires no physical USB forwarding'}
  $script+="`n"+@'
-sysctl -n kern.boottime
-uname -r
 if test "$(stat -f %Su /dev/console)" = aye; then echo console=aye; else echo console=not-ready; fi
 launchctl list | awk '$3=="com.reimsgo.guest-tools" && $1~/^[0-9]+$/ {n++} END {print "guest-tools.running=" n+0}'
 system_profiler SPDisplaysDataType -timeout 12 | awk '/Chipset Model:|Metal Support:|Resolution:/{print}'
