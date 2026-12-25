@@ -1,0 +1,6 @@
+{
+  "target": {"product": "26.7.4", "build": "25G429", "darwin": "25.6.0", "arch": "x86_64", "sdk": "26.5", "compiler": "Apple clang 21.0.0 (clang-2100.1.1.101)"},
+  "driver": {"repo": "zexry619/RTL8188EAirport", "tag": "v0.9.10", "commit": "1a6941d73d6a2fb36ef92d1141bd7eadeecab823", "sha256": "d1b590528764d5836c8ae8ad6b6ea66424cddc34499b4cde35043d4fc7cfc3ca"},
+  "sdk": {"repo": "acidanthera/MacKernelSDK", "commit": "3f750085caa17ec3a7880f11c11bf4f48cd6a164", "sha256": "f028466e8a18cae2e95724152f915a44afc6352a8a80ae3d85567c55b6c1d60d"},
+  "opencore": {"url": "https://github.com/acidanthera/OpenCorePkg/releases/download/1.0.8/OpenCore-1.0.8-RELEASE.zip", "sha256": "2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b"}
+}

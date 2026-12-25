@@ -1,15 +1,16 @@
 """Construct only a new lab candidate from the exact B0 logical image. Never installs it."""
 from pathlib import Path
 import struct, plistlib, runpy, zipfile, hashlib, sys, math, copy
-if sys.argv[1:] not in ([], ['W1'], ['N1']): raise SystemExit('Usage: Build-T2.py [W1|N1]')
-trial=sys.argv[1] if sys.argv[1:] else 'T2'
+if sys.argv[1:] not in (['T2'], ['N1'],['--replay-n1']): raise SystemExit('Usage: Build-OpenCore.py T2|N1|--replay-n1 (W1 retired)')
+replay=sys.argv[1]=='--replay-n1'
+trial='N1' if replay else sys.argv[1]
 w=Path('D:/Reims-Lab/P1a')/trial/'work'
-if not w.is_dir() or w.resolve()!=w: raise RuntimeError('Unexpected work area')
+if not replay and (not w.is_dir() or w.resolve()!=w): raise RuntimeError('Unexpected work area')
 if not __debug__: raise RuntimeError('Assertions required')
 x=runpy.run_path(str(Path(__file__).with_name('Inspect-B0.py')))
 raw=x['raw'];le=x['le'];part=x['part'];n=x['count'];fat=x['fat'];fs=x['fat_size'];nxt=x['next_id'];start=x['start'];sha=x['sha']
 assert x['cluster']==512 and x['copies']==2 and x['pe'] and sha(x['pe'])=='9ef21f9d846a992c030fa5858736a6d9efa70a3b4ad88b8d747338bb457b14d4'
-assert all(not (w/f).exists() for f in [trial+'.raw',trial+'.plist','B0.plist','ocvalidate.exe'])
+if not replay:assert all(not (w/f).exists() for f in [trial+'.raw',trial+'.plist','B0.plist','ocvalidate.exe'])
 def pos(i):
     assert 2<=i<n+2
     return start+(i-2)*512
@@ -61,25 +62,35 @@ def append(i,e):
     raw[off:off+len(e)]=e
 
 def asset(name,expected):
+    if replay:
+        import io
+        assert name=='N1'
+        base=ref['ocdir']+[b'KEXTS      ',b'RTL818~1KEX',b'CONTENTS   ']
+        buf=io.BytesIO()
+        with zipfile.ZipFile(buf,'w') as out:
+            for filename,parts in [('Info.plist',[b'INFO~1  PLI']),('MacOS/RTL8188EAirport',[b'MACOS      ',b'RTL818~1   ']),('_CodeSignature/CodeResources',[b'_CODES~1   ',b'CODERE~1   '])]:
+                out.writestr('RTL8188EAirport.kext/Contents/'+filename,ref['get'](base+parts))
+        return zipfile.ZipFile(buf)
     src=w/(name+'.zip');assert sha(src.read_bytes())==expected
     return zipfile.ZipFile(src)
-with asset('OpenCore','2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b') as z:
-    assert z.read('X64/EFI/OC/OpenCore.efi')==x['pe']
-    (w/'ocvalidate.exe').write_bytes(z.read('Utilities/ocvalidate/ocvalidate.exe'))
+if replay:
+    ref=runpy.run_path(str(Path(__file__).with_name('Inspect-B0.py')),init_globals={'READ_N1':True})
+else:
+    with asset('OpenCore','2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b') as z:
+        assert z.read('X64/EFI/OC/OpenCore.efi')==x['pe']
+        (w/'ocvalidate.exe').write_bytes(z.read('Utilities/ocvalidate/ocvalidate.exe'))
 config=copy.deepcopy(x['d']);added=[]
 assert list(walk(2125))==[2125] and raw[pos(2125)+288]==0
 packages=[
  ('Lilu','Lilu','53967d7dcfaab01023a33df2e969a89522f13d6654a6a56ac4711b62dabf3ab8','as.vit9696.Lilu','1.7.2'),
  ('BlueToolFixup','BrcmPatchRAM','e1c1c55347526d031a8ae2fdd1f52efa3019161e497fb38e1cfa809752f8af21','as.acidanthera.BlueToolFixup','2.7.2')]
-if trial=='W1':
-    packages=[('macOS-RTL-WIFI','RTL','efdde33b0f9932ce8e919c478df7c4472872f58d91bf00c5dd6adb41a43b61d5','com.rtlwifi.macos.driver','1.1.3')]
 if trial=='N1':
     packages=[('RTL8188EAirport','N1','d8887da3616010809528c3bd3ae9062e7bb4686b0a42fad4dd6e3bf96166cb02','io.github.zekri.RTL8188EAirport','0.9.10')]
 for idx,(name,assetname,digest,bid,version) in enumerate(packages):
     base=name+'.kext/Contents/'
     with asset(assetname,digest) as z:
         expected=[base+'Info.plist',base+'MacOS/'+name]
-        if trial in ('W1','N1'):
+        if trial=='N1':
             expected.append(base+'_CodeSignature/CodeResources')
             signature=z.read(expected[-1]);assert signature
         assert sorted(p for p in z.namelist() if p.startswith(base) and not p.endswith('/'))==sorted(expected)
@@ -87,16 +98,14 @@ for idx,(name,assetname,digest,bid,version) in enumerate(packages):
     meta=plistlib.loads(info);assert meta['CFBundleIdentifier']==bid and meta['CFBundleExecutable']==name and meta['CFBundleVersion']==version
     if idx:assert 'as.vit9696.Lilu' in meta['OSBundleLibraries']
     k=folder(2125);ct=folder(k);mac=folder(ct)
-    if trial in ('W1','N1'):
-        if trial=='N1':
-            assert set(meta['IOKitPersonalities'])=={'RTL8188EUSWrapper_Realtek','NetworkController'}
-            match=meta['IOKitPersonalities']['RTL8188EUSWrapper_Realtek']
-        else:match=meta['IOKitPersonalities']['RTL8188EU-0bda-8179']
-        assert [match[i] for i in ('idVendor','idProduct','bConfigurationValue','bInterfaceNumber','IOProviderClass','IOClass')]==[3034,33145,1,0,'IOUSBHostInterface','IOPCIEDeviceWrapper' if trial=='N1' else 'RtWlanU']
+    if trial=='N1':
+        assert set(meta['IOKitPersonalities'])=={'RTL8188EUSWrapper_Realtek','NetworkController'}
+        match=meta['IOKitPersonalities']['RTL8188EUSWrapper_Realtek']
+        assert [match[i] for i in ('idVendor','idProduct','bConfigurationValue','bInterfaceNumber','IOProviderClass','IOClass')]==[3034,33145,1,0,'IOUSBHostInterface','IOPCIEDeviceWrapper']
         sig=folder(ct)
         append(ct,entry('_CodeSignature',b'_CODES~1   ',sig))
         append(sig,entry('CodeResources',b'CODERE~1   ',store(signature),len(signature)))
-    alias={'W1':b'MACOS-~1','N1':b'RTL818~1'}.get(trial,[b'LILU~1  ',b'BLUETO~1'][idx])
+    alias=b'RTL818~1' if trial=='N1' else [b'LILU~1  ',b'BLUETO~1'][idx]
     append(2125,entry(name+'.kext',alias+b'KEX',k))
     append(k,entry('Contents',b'CONTENTS   ',ct))
     append(ct,entry('Info.plist',b'INFO~1  PLI',store(info),len(info))+entry('MacOS',b'MACOS      ',mac))
@@ -115,5 +124,10 @@ for s in (1,7):
 assert raw[fat:fat+fs]==raw[fat+fs:fat+2*fs]
 assert x['get'](x['ocdir']+[b'CONFIG~1PLI'])==new
 assert x['get'](x['ocdir']+[b'OPENCOREEFI'])==x['pe']
-(w/'B0.plist').write_bytes(x['config']);(w/(trial+'.plist')).write_bytes(new)
-(w/(trial+'.raw')).write_bytes(raw);print('new EFI logical SHA-256',sha(raw))
+if replay:
+    assert raw==ref['raw']
+    print('PASS: B0 + verified N1 embedded bundle reproduce the complete N1 logical disk; no output files')
+else:
+    (w/'B0.plist').write_bytes(x['config']);(w/(trial+'.plist')).write_bytes(new)
+    (w/(trial+'.raw')).write_bytes(raw)
+print('new EFI logical SHA-256',sha(raw))

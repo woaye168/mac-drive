@@ -1,12 +1,20 @@
-"""Read only the pinned B0 OpenCore FAT volume in RAM. No external dependencies."""
+"""Read only a pinned lab EFI volume in memory. Default is B0; replay also checks N1."""
 import hashlib, pathlib, struct, plistlib, re
 from datetime import datetime, timezone
 
 path = pathlib.Path(r'D:\Reims-Lab\Backup\B0-20261226-0135\root\data\reims-ctl\vms\macos-tahoe\opencore.qcow2')
 sha = lambda b: hashlib.sha256(b).hexdigest()
 b = path.read_bytes()
-if sha(b) != '9fe6d908bac2dd7c874c27a9225d15a2d7335d87bebfd04d525faeab40fd38ff':
-    raise ValueError('Not the original B0 image')
+if globals().get('READ_N1') is True:
+    path=pathlib.Path('D:/Reims-Lab/P1a/N1/OpenCore-N1.qcow2')
+    if path.resolve(strict=True)!=path or path.stat().st_nlink!=1:raise ValueError('N1 alias')
+    b=path.read_bytes()
+    expected='713b802e922b9575d06803e89d49108fe4cc85532423d843e2f61d8de6e537f6'
+    logical='2340178dfdaba465ca7eef758aa156d1c22fb3209f8457c5d61fc51ae1b515d8'
+else:
+    expected='9fe6d908bac2dd7c874c27a9225d15a2d7335d87bebfd04d525faeab40fd38ff'
+    logical='c76aeb1c55a7e851b1ca2ede95c9d65f2392c111ef6e638f0f1ea007d4b84abb'
+if sha(b)!=expected:raise ValueError('Unexpected image digest')
 u = lambda i: struct.unpack_from('>Q', b, i)[0]
 c = 1 << int.from_bytes(b[20:24], 'big')
 mask = 0x00fffffffffffe00
@@ -18,7 +26,7 @@ for j in range(len(raw)//c):
     v = u(l+k*8)
     off = v & mask
     if off and not v & 1: raw[j*c:(j+1)*c] = b[off:off+c]
-if sha(raw) != 'c76aeb1c55a7e851b1ca2ede95c9d65f2392c111ef6e638f0f1ea007d4b84abb':
+if sha(raw) != logical:
     raise ValueError('Unexpected logical disk')
 le = lambda i, n=4: int.from_bytes(raw[i:i+n], 'little')
 part = le(le(512+72,8)*512+32,8)*512

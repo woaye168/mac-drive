@@ -1,0 +1,22 @@
+{
+  "local/releases/Tahoe-Duo-0.2.0-source.zip": {
+    "version": "0.2.0",
+    "sha256": "9873842b886167547bb45befcd9db25b1e2408972dff359b0296dad5e6a0a1ae",
+    "bytes": 11019
+  },
+  "local/releases/Tahoe-Duo-0.2.0.zip": {
+    "version": "0.2.0",
+    "sha256": "f3043dae0ec6a1534ccd6c7fad19b4c099da6ea46a692f0206b0261a0e98036f",
+    "bytes": 84700
+  },
+  "archive/superseded-releases/Tahoe-Duo-source.zip": {
+    "version": "0.1.0",
+    "sha256": "04bfaec72d12f41cc364863c43b1445e135e74812dc9a43ade555ab7679bfa92",
+    "bytes": 8788
+  },
+  "archive/superseded-releases/Tahoe-Duo.zip": {
+    "version": "0.1.0",
+    "sha256": "eebb297ba5607f6016f8dd4f50001a5a90f19de77a3870553f3efcdb5c786361",
+    "bytes": 82690
+  }
+}

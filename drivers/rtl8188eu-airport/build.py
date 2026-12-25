@@ -1,4 +1,4 @@
-"""P1a only: default disposable link check; --n1 emits a verified lab-only ZIP. Never installs or loads."""
+"""Use Invoke-Build.ps1. Adaptation is also usable offline without running the guest build."""
 from pathlib import Path
 import tempfile, subprocess, shutil, os, re
 
@@ -48,17 +48,15 @@ def package_n1(w,objs,run):
     print('N1 SHA256',hashlib.sha256(buf.getvalue()).hexdigest())
     print('N1 ZIP',base64.b64encode(buf.getvalue()).decode('ascii'))
 
-def trial(w):
-    fetch_source(w,'zexry619/RTL8188EAirport','1a6941d73d6a2fb36ef92d1141bd7eadeecab823','D1B590528764D5836C8AE8AD6B6EA66424CDDC34499B4CDE35043D4FC7CFC3CA',('src/','upstream/itlwm/','scripts/build-m4.sh'))
-    fetch_source(w,'acidanthera/MacKernelSDK','3f750085caa17ec3a7880f11c11bf4f48cd6a164','F028466E8A18CAE2E95724152F915A44AFC6352A8A80AE3D85567C55B6C1D60D',('Headers/','Library/x86_64/libkmod.a'))
+def adapt(w,package):
     # Tahoe call shape also used by WTLWireless and real88. Not a runtime guarantee.
-    p=w/'src/airport/AirportItlwm.cpp'; text=p.read_text()
+    p=w/'src/airport/AirportItlwm.cpp'; text=p.read_text(encoding='utf-8')
     call='that->fNetIf->setLinkState((IO80211LinkState)(uint64_t)arg0, 0, false, 0);'
     assert text.count(call)==1
-    p.write_text(text.replace(call,'\n#if __IO80211_TARGET == __MAC_26_0\n    '+call[:-2]+', 0);\n#else\n    '+call+'\n#endif'))
+    p.write_text(text.replace(call,'\n#if __IO80211_TARGET == __MAC_26_0\n    '+call[:-2]+', 0);\n#else\n    '+call+'\n#endif'),encoding='utf-8')
     # The copied WCL.cpp lives one level higher than in itlwm. Do not pick the Intel class definitions.
     for unit in ('WCL.cpp','AirportItlwmSkywalkInterface.cpp'):
-        p=w/'src/airport'/unit; text=p.read_text()
+        p=w/'src/airport'/unit; text=p.read_text(encoding='utf-8')
         old='../AirportItlwmV2.hpp' if unit=='WCL.cpp' else 'AirportItlwmV2.hpp'
         assert text.count('"'+old+'"')==1
         text=text.replace('"'+old+'"','"AirportItlwm.hpp"')
@@ -66,15 +64,20 @@ def trial(w):
             assert text.count('"../AirportItlwmSkywalkInterface.hpp"')==1
             text=text.replace('"../AirportItlwmSkywalkInterface.hpp"','"AirportItlwmSkywalkInterface.hpp"')
         # Preserve the previous signal conversion without pulling in Intel controller definitions.
-        defs=(w/'upstream/itlwm/itlwm/hal_iwm/if_iwmreg.h').read_text()
+        defs=(w/'upstream/itlwm/itlwm/hal_iwm/if_iwmreg.h').read_text(encoding='utf-8')
         assert re.search(r'^#define IWM_MIN_DBM\s+-100\s*$',defs,re.M)
         assert text.count('IWM_MIN_DBM')==(2 if unit=='WCL.cpp' else 3)
-        p.write_text(text.replace('IWM_MIN_DBM','(-100)'))
-    if sys.argv[1:]==['--n1']:
-        assert 'compare_layouts' in globals() and subprocess.check_output(['/usr/bin/sw_vers','-buildVersion']).strip()==b'25G429'
-        p=w/'src/driver/kmod_info.c';text=p.read_text();assert text.count('"0.9.1"')==1
-        p.write_text(text.replace('"0.9.1"','"0.9.10"'))
-    script=(w/'scripts/build-m4.sh').read_text()
+        p.write_text(text.replace('IWM_MIN_DBM','(-100)'),encoding='utf-8')
+    if package:
+        p=w/'src/driver/kmod_info.c';text=p.read_text(encoding='utf-8');assert text.count('"0.9.1"')==1
+        p.write_text(text.replace('"0.9.1"','"0.9.10"'),encoding='utf-8')
+
+def trial(w):
+    assert 'compare_layouts' in globals() and subprocess.check_output(['/usr/bin/sw_vers','-buildVersion']).strip()==b'25G429'
+    fetch_source(w,'zexry619/RTL8188EAirport','1a6941d73d6a2fb36ef92d1141bd7eadeecab823','D1B590528764D5836C8AE8AD6B6EA66424CDDC34499B4CDE35043D4FC7CFC3CA',('src/','upstream/itlwm/','scripts/build-m4.sh'))
+    fetch_source(w,'acidanthera/MacKernelSDK','3f750085caa17ec3a7880f11c11bf4f48cd6a164','F028466E8A18CAE2E95724152F915A44AFC6352A8A80AE3D85567C55B6C1D60D',('Headers/','Library/x86_64/libkmod.a'))
+    adapt(w,sys.argv[1:]==['--n1'])
+    script=(w/'scripts/build-m4.sh').read_text(encoding='utf-8')
     up='upstream/itlwm'
     def group(name):
         text=script.split('\n'+name+'=(\n',1)[1].split('\n)',1)[0]
@@ -97,7 +100,7 @@ def trial(w):
         inspect=s in front
         opts=['-Xclang','-fdump-vtable-layouts','-Xclang','-fdump-record-layouts'] if inspect else []
         dump=run(['/usr/bin/clang']+lang+flags+opts+['-MMD','-MF',obj+'.d','-c',s,'-o',obj]);objs.append(obj)
-        deps=(w/(obj+'.d')).read_text()
+        deps=(w/(obj+'.d')).read_text(encoding='utf-8')
         if re.search(r'upstream/itlwm/AirportItlwm/(?:WCL/\.\./)?AirportItlwm(?:V2|SkywalkInterface|EthernetInterface)?\.hpp',deps):
             raise ValueError('Mixed frontend definitions: '+s)
         if inspect:dumps.append(dump)
@@ -113,9 +116,10 @@ def trial(w):
     run(['/usr/bin/ld','-kext','-arch','x86_64','-undefined','dynamic_lookup','-L','Library/x86_64','-lkmod','-o','sample']+objs)
     compare({'bundle':'RTL8188EAirport-Tahoe-link-sample','legacy':None,'imports':sorted(set(symbols((w/'sample').read_bytes(),0,True)))})
 
-if sys.platform!='darwin' or os.getuid()==0 or not __debug__:raise RuntimeError('Requires unprivileged guest')
-work=Path(tempfile.mkdtemp(prefix='airport-abi-',dir='/private/tmp'))
-try: trial(work)
-finally:
-    if work.resolve()!=work or work.parent!=Path('/private/tmp') or not work.name.startswith('airport-abi-') or work.stat().st_uid!=os.getuid():raise RuntimeError('Invalid temporary directory')
-    shutil.rmtree(work);print('Build scratch removed:',not work.exists())
+if __name__=='__main__':
+    if sys.platform!='darwin' or os.getuid()==0 or not __debug__ or sys.argv[1:] not in ([],['--n1']):raise RuntimeError('Requires unprivileged guest, use Invoke-Build.ps1')
+    work=Path(tempfile.mkdtemp(prefix='airport-abi-',dir='/private/tmp'))
+    try: trial(work)
+    finally:
+        if work.resolve()!=work or work.parent!=Path('/private/tmp') or not work.name.startswith('airport-abi-') or work.stat().st_uid!=os.getuid():raise RuntimeError('Invalid temporary directory')
+        shutil.rmtree(work);print('Build scratch removed:',not work.exists())
