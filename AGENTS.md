@@ -1,37 +1,21 @@
 # Agent entry rules
 
-## Project purpose
+## Goal and acceptance
 
-This repository maintains the Reims-Go macOS Tahoe lab and its recoverable external-device experiments. The current Wi-Fi requirement is **native Apple AirPort integration** for RTL8188EU USB `0BDA:8179`; an Ethernet-shaped interface, a third-party Wi-Fi bar, or a custom connection helper is not an acceptable result. Broadcom BCM920702 Bluetooth audio is already verified and must remain recoverable.
+Use macOS Tahoe's own Wi-Fi and Bluetooth UI with RTL8188EU USB `0BDA:8179` (native AirPort) and Broadcom BCM920702 `0A5C:21E2`. No Ethernet substitute, third-party Wi-Fi menu or connection helper. Preserve graphics, Guest Tools, VirtIO `en0`, security and existing user functionality.
 
-## Entry points
+The delivery candidate must start from the normal Reims-Go UI without lab SSH, scripts or manual USB attachment, and still boot with devices absent. Prove first association without watchdog recovery, native scanning and selection, independent USB Wi-Fi traffic during Bluetooth audio playback, and repeatable shutdown/restart. Keep evidence tied to the actual build and boot; compilation, enumeration and post-recovery success are not substitutes.
 
-- `HANDOVER.md` is the only current-status entry.
-- `README.md` is the project overview.
-- `docs/` contains architecture, decisions, runbooks and evidence.
-- `drivers/rtl8188eu-airport/` contains the fixed source/build/check path.
-- `tools/lab/` contains lab-only lifecycle and guest diagnostics.
-- `tools/opencore/` and `tools/isolation/` contain guarded offline image operations.
-- `plugins/tahoe-duo/` is the Windows USB passthrough plugin.
+## Handoff and authority
 
-Read only the documents relevant to the requested work, then inspect the real environment. Historical reports are evidence of past observations, not current state.
+`HANDOVER.md` is the only current-status entry. Consult `README.md` and other documents as needed. Keep unresolved incidents visible until there is evidence of resolution. Historical PIDs, previous approvals and handoff notes do not authorize resuming paused work.
+
+Preserve local work. Do not stage or commit unless explicitly requested for that change. When asked to continue, choose the approach and handle routine verification independently. The user performs final acceptance; a failed shutdown needs a disposition decision and production changes require separate approval.
 
 ## Engineering boundaries
 
 Production `D:\Data\reims-go`, B0, and P1a are distinct assets. Never boot B0, point an experiment at production, run same-identity copies concurrently, force-kill a VM, reset NVRAM, change SMBIOS, disable SIP/AMFI/Gatekeeper/Authenticated Root, or replace the system network framework without a separate explicit decision.
 
-A write operation needs a checked target, offline ownership, an independent recovery path, and a reason to write. Do not delete `N1/before`, `T3b`, B0, or any recovery manifest as cleanup. Do not place credentials, private keys, passwords, tokens, personal data, or device identity material in Git, logs, or public/shared paths.
+Writing VM media or configuration needs a checked target, offline ownership, an independent recovery path, and a reason to write. Preserve all `before` sets, previous boot images, T3b, B0 and recovery manifests. Do not place credentials, private keys, passwords, tokens, personal data, or device identity material in Git, logs, or public/shared paths.
 
-## Acceptance criteria
-
-- Compile/static ABI evidence is not runtime evidence.
-- Runtime driver load is not hardware initialization.
-- Hardware enumeration is not CoreWLAN recognition.
-- A Wi-Fi-looking interface is not native AirPort.
-- A web page reachable through `en0` is not USB Wi-Fi networking.
-
-Native Wi-Fi is complete only after the system registers `0BDA:8179` through an AirPort driver, CoreWLAN and Apple Wi-Fi UI can scan and associate, traffic is independently proven to use the USB adapter, and existing graphics, Guest Tools, `en0`, Bluetooth and security state remain healthy.
-
-## Maintenance invariants
-
-Keep the current status and evidence in `HANDOVER.md`; record historical facts in `docs/experiments/` and reasons in `docs/decisions.md`. Keep build inputs pinned and explain changed artifacts; do not force a hash merely to make a check pass. Prefer general, inspectable tools, but retain narrow guards when they prevent a dangerous target or irreversible action.
+Keep historical evidence in `docs/experiments/` and decisions in `docs/decisions.md`. Pin build inputs; never change a digest just to pass a check. Prefer general tools and keep guards that prevent wrong-target or irreversible operations.

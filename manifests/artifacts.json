@@ -1,7 +1,84 @@
 {
   "observed": "2026-12-26T04:50:32+08:00",
   "n1OriginalZipSHA256": "d8887da3616010809528c3bd3ae9062e7bb4686b0a42fad4dd6e3bf96166cb02",
+  "n2Observed": "2026-12-26T05:36:29+08:00",
+  "n2DiagnosticZipSHA256": "62cc64850a5de8e18f11f72034e5c2589994beefaade235db6782d73966c2653",
+  "n2aFirmwareZipSHA256": "6f64c529df964b5ea105090d36f147a28c0d848af541e85bb2e7863ce06540d3",
+  "n2bRealtekZipSHA256": "08257f2e7d3ca3e42de4e4b11b3a38edeff98fc75dea38ba8bf4bdddeb823cb2",
+  "n2cFreshZipSHA256": "94f831001203e4fcd79b7248fb043b3154e290a72b156e00a15cffc2d90a2b2d",
+  "n2dReadbackZipSHA256": "39df6facd60b3bafc45581b423f45ea6e4db92dbfc94cbd22f50fdabb55e786a",
+  "n2eMcuZipSHA256": "a22ae04a577c123a38577418b01a8afa5ed2ee12b37fef97641b095fe194a425",
+  "n2fIolZipSHA256": "8cca35f7b663273767d9892ae92daed3d8cd6120e7a6876a786092dac9456b70",
+  "n2gQuietStopZipSHA256": "97d59b0cc17ff5e8bcedad8f92979c4c3649ddefc1fb04f58d9a58d2d2c2fd6f",
+  "n2hInitialPipesZipSHA256": "fb89b7960909caea4cf41073b684ac02f01d77203ce26576f9b16aa0f09b7970",
+  "n2iTxProbeZipSHA256": "5219b9fd59a81a39919eba1c42a58e4d60d41035a99900bd0ab806e5fff81bad",
+  "offlineCandidates": [],
   "files": [
+    {
+      "path": "D:/Reims-Lab/P1a/N5C/OpenCore-N5C.qcow2",
+      "bytes": 7274496,
+      "sha256": "fcd824d82db852374ab7182e4bd71fbbc2673bbbb41d4006c6d7fb1d0acef71b"
+    },
+    {
+      "path": "D:/Reims-Lab/P1a/N5B/OpenCore-N5B.qcow2",
+      "bytes": 7274496,
+      "sha256": "2aef0ef515ce0022dcf5257dec7fe7bea02bf096ad2919b9173422f880a640f3"
+    },
+    {
+      "path": "D:/Reims-Lab/P1a/N5A/OpenCore-N5A.qcow2",
+      "bytes": 7274496,
+      "sha256": "476046f21610d2aa0f54b7f9ba4445febd4b41a112b6748c63f517d61c6e5aea"
+    },
+    {
+      "path": "D:/Reims-Lab/P1a/N5A/before/checksums.json",
+      "bytes": 252,
+      "sha256": "6b5d268aecfbb25fdd7cb02d54a76db303c419b2b7d013432b228a6d7d351cce"
+    },
+    {
+      "path": "D:/Reims-Lab/P1a/N2G/OpenCore-N2G.qcow2",
+      "bytes": 6619136,
+      "sha256": "29e76d817658024302b918a86ccd3fd5e182adc3be76998e95e42aacc3faf29e"
+    },
+    {
+      "path": "D:/Reims-Lab/P1a/N2F/OpenCore-N2F.qcow2",
+      "bytes": 6619136,
+      "sha256": "2b4c2c2cb681164165cd98665f93ed1260df002c214488dfc8269ddae1fe2bc3"
+    },
+    {
+      "path": "D:/Reims-Lab/P1a/N2E/OpenCore-N2E.qcow2",
+      "bytes": 6619136,
+      "sha256": "ba690ada573b1997f7f0f1b4a627e29dcc5f722822eed9eca8192f47ae37a9ae"
+    },
+    {
+      "path": "D:/Reims-Lab/P1a/N2D/OpenCore-N2D.qcow2",
+      "bytes": 6619136,
+      "sha256": "1500e9f755c7505f54fbfb8cfc5559c53cbbb5d4812e95b0702506f69de47177"
+    },
+    {
+      "path": "D:/Reims-Lab/P1a/N2C/OpenCore-N2C.qcow2",
+      "bytes": 6619136,
+      "sha256": "fafa2c6e2fad0ae4d575f16c3cac812f773212095267f5c1ed1bf1332ce6e057"
+    },
+    {
+      "path": "D:/Reims-Lab/P1a/N2B/OpenCore-N2B.qcow2",
+      "bytes": 6619136,
+      "sha256": "a998c63a339da7090bbb846f67c455c6106ad145ebf2eed294e12857f41e21ab"
+    },
+    {
+      "path": "D:/Reims-Lab/P1a/N2A/OpenCore-N2A.qcow2",
+      "bytes": 6619136,
+      "sha256": "d0d40a0a796c8a6c3179824e8a8ce2386f0084e112e1816d88589b270e34be82"
+    },
+    {
+      "path": "D:/Reims-Lab/P1a/N2/OpenCore-N2.qcow2",
+      "bytes": 6619136,
+      "sha256": "d514d3ded85bffa97a65b86a6422a36bb60134e823074a5ffa16d0a0d45fc389"
+    },
+    {
+      "path": "D:/Reims-Lab/P1a/N2/before/checksums.json",
+      "bytes": 252,
+      "sha256": "c9fdbd97acc80dd55c3e4473f7a7abfa4b7bcf73066b4f432f580d5615004722"
+    },
     {
       "path": "D:/Reims-Lab/P1a/T3b/OpenCore-T3b.qcow2",
       "bytes": 6553600,

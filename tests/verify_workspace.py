@@ -28,11 +28,17 @@ for key in ('driver','sdk'):
         require(lock[key][field].lower() in units[2].lower(),f'lock mismatch: {key}/{field}')
 require(read(driver/'patches/n1.patch').count('--- a/')==4,'patch count')
 meta=json.loads(read('manifests/artifacts.json'));builder=read('tools/opencore/Build-OpenCore.py')
-for digest in (lock['opencore']['sha256'],meta['n1OriginalZipSHA256']):require(digest in builder,'builder mismatch')
+for digest in [lock['opencore']['sha256']]+[v for k,v in meta.items() if k.endswith('ZipSHA256')]:require(digest in builder,'builder mismatch')
 for record in meta['files']:
     if record['path'].endswith('.qcow2'):
         for file in ('tools/lab/Start-Lab.ps1','tools/isolation/N1-Isolate.py'):
             require(record['sha256'] in read(file).lower(),f'hash mismatch: {file}')
+for record in meta['offlineCandidates']:
+    digest=record['sha256']
+    require(digest in read('tools/opencore/Inspect-B0.py'),'offline candidate not pinned for inspection')
+    require(all(item['sha256']!=digest for item in meta['files']),'candidate also listed as active asset')
+    for file in ('tools/lab/Start-Lab.ps1','tools/isolation/N1-Isolate.py'):
+        require(digest not in read(file).lower(),f'offline-only candidate enabled: {file}')
 require('..\\guest\\Tahoe-Check.sh' in read('tools/lab/LabGuest.ps1'),'guest path')
 require('..\\guest\\airport_chain.py' in read('tools/lab/LabGuest.ps1') and (root/'tools/guest/airport_chain.py').is_file(),'native chain reporter')
 require(json.loads(read('plugins/tahoe-duo/package/plugin.json'))['id']=='local.tahoe-duo','plugin ID')

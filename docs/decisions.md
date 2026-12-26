@@ -8,3 +8,6 @@
 |不恢复旧无线框架|[旧 USB 发行物](https://github.com/kodeaqua/AirPort-RTW-USB/releases/tag/v1.0.0) 依赖 IO80211FamilyLegacy，25G429 缺失。不能用同名设备或 PCIe 驱动替代|上游若出现兼容现有安全设置和框架的新原生版本再评估|
 |选用 [RTL8188EAirport](https://github.com/zexry619/RTL8188EAirport/releases/tag/v0.9.10) 源码|匹配 0BDA:8179，使用系统 IO80211Family、IOSkywalkFamily。原发行包面向 Sequoia，不能原样视为 Tahoe 版本。详见 [N0](experiments/airport-N0.md)|系统构建、SDK、物理网卡、源码或工具链变化后重新评估，不能直接扩大内核范围|
 |先无卡再接硬件|隔离引导问题与硬件初始化问题；[N1](experiments/airport-N1.md) 不是功能验收|观察到实际匹配和稳定运行后再单独做连接、共存及部署评估|
+|双设备蓝牙先行、无线后接|蓝牙控制器选择发生在启动早期，普通 `afterStart` 不保证赶上。先确认外置蓝牙，才能区分蓝牙本身的重枚举与无线接入的影响|变更启动器、插件或控制器后复验时序和设备缺失情形|
+|独立流量按接口验证|默认解析器和无线 DHCP 解析器曾返回不同目标。用无线解析结果、绑定 en1 和源地址并验证 TLS、响应与收发增量；不改变 en0 或全局 DNS|网络变化、超时或路由异常时分阶段定位，不把解析失败直接归咎于 USB|
+|分开记录首次与恢复后结果|自动重关联后能联网不代表首次正常；无线扫描时的超时也不一定是发送停滞。证据见[双设备对照](experiments/native-duo.md)|更换驱动或初始化参数后比较同一通道代次的完成计数、关联次数和恢复原因|

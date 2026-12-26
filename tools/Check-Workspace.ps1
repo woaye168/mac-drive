@@ -22,7 +22,8 @@ if($Lab){
  foreach($n in 'qmp.sock','qemu.pid'){if(Test-Path -LiteralPath "$v\$n"){throw "Residual $n"}}
  if(Get-NetTCPConnection -State Listen|Where-Object LocalPort -eq 22222){throw 'Loopback port in use'}
  $m=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$root\manifests\artifacts.json"))
- foreach($record in $m.files){
+ # Check stored candidates too, but never accept them as an active trial below.
+ foreach($record in (@($m.files)+@($m.offlineCandidates))){
   $file=Get-Item -LiteralPath $record.path
   if(!$file.FullName.StartsWith('D:\Reims-Lab\') -or $file.LinkType -or $file.Length -gt 10MB -or $file.Length -ne $record.bytes){throw "Check size/path: $($file.Name)"}
   $p=$file.Directory;while($p){if($p.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Unexpected directory link'};$p=$p.Parent}
@@ -30,7 +31,10 @@ if($Lab){
  }
  & $Python -B "$root\tools\lab\LabPause.py" check
  if($LASTEXITCODE){throw 'Lab registration/config failed'}
- $n1=@($m.files | Where-Object path -like '*/OpenCore-N1.qcow2')
- if($n1.Count -ne 1 -or (Get-FileHash -LiteralPath "$v\opencore.qcow2").Hash -ne $n1[0].sha256){throw 'Active image is not N1'}
- "Offline N1 metadata OK; host pin file present: $(Test-Path -LiteralPath "$root\local\guest.pin" -PathType Leaf). No VM disk scan or SSH connection."
+ $active=(Get-FileHash -LiteralPath "$v\opencore.qcow2").Hash
+  $match=@($m.files | Where-Object { $_.path -match '/OpenCore-N(1|2[A-Z]?|5[ABC])\.qcow2$' -and $_.sha256 -eq $active })
+ if($match.Count -ne 1){throw 'Active boot image is not a pinned wireless trial'}
+ $trial=[IO.Path]::GetFileNameWithoutExtension($match[0].path).Substring(9)
+ if((Test-Path 'D:\Reims-Lab\P1a\N1\staging') -or (Test-Path 'D:\Reims-Lab\P1a\N2\staging') -or (Test-Path 'D:\Reims-Lab\P1a\N*\pending.qcow2')){throw 'Incomplete trial isolation'}
+ "Offline $trial metadata OK; host pin file present: $(Test-Path -LiteralPath "$root\local\guest.pin" -PathType Leaf). No VM disk scan or SSH connection."
 }

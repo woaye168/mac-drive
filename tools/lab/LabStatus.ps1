@@ -1,10 +1,12 @@
 # Read-only by default. Changes require an explicit switch.
-param([switch]$EnsureLoopback,[switch]$AttachBluetooth,[switch]$ContinueWithBluetooth,[switch]$AttachWifi)
+param([switch]$EnsureLoopback,[switch]$AttachBluetooth,[switch]$ContinueWithBluetooth,[switch]$AttachWifi,
+      [int]$AttachWifiAfterBluetoothPid=0)
 $ErrorActionPreference='Stop'
+if($AttachWifiAfterBluetoothPid -and ($EnsureLoopback -or $AttachBluetooth -or $ContinueWithBluetooth -or $AttachWifi)){throw 'Dual Wi-Fi attachment must be a separate operation'}
 $root='D:\Reims-Lab\P1a\root'
 $dir="$root\data\reims-ctl\vms\macos-tahoe"
 $q=@(Get-CimInstance Win32_Process -Filter "Name='qemu-system-x86_64.exe'")
-if(!$q.Count){ if($EnsureLoopback -or $AttachBluetooth -or $ContinueWithBluetooth -or $AttachWifi){throw 'Experiment offline'}; 'Offline';return }
+if(!$q.Count){ if($EnsureLoopback -or $AttachBluetooth -or $ContinueWithBluetooth -or $AttachWifi -or $AttachWifiAfterBluetoothPid){throw 'Experiment offline'}; 'Offline';return }
 if($q.Count -ne 1 -or !$q[0].ExecutablePath.StartsWith($root+'\') -or !$q[0].CommandLine.Contains("$dir\qmp.sock") -or $q[0].CommandLine -match 'D:[/\\]+Data[/\\]+reims-go'){throw 'Unexpected instance or production reference'}
 "Lab PID $($q[0].ProcessId) | started $($q[0].CreationDate.ToString('o'))"
 $s=[Net.Sockets.Socket]::new([Net.Sockets.AddressFamily]::Unix,[Net.Sockets.SocketType]::Stream,[Net.Sockets.ProtocolType]::Unspecified)
@@ -28,13 +30,16 @@ try {
   $confirmedBt=$false
   $hosts=ReadLab human-monitor-command @{'command-line'='info usbhost'}
   $routes=@(ReadLab qom-list @{path='/machine/peripheral'} | Where-Object {$_['type'] -eq 'child<usb-host>'})
-  if($AttachWifi){
-   if($AttachBluetooth -or $ContinueWithBluetooth -or $EnsureLoopback -or $state -ne 'running' -or $routes.Count -or $usb -match 'Port [56],'){throw 'Not a clean running Wi-Fi trial'}
+  function AddLabWifi {
    $dev=@(Get-PnpDevice -PresentOnly | Where-Object InstanceId -like 'USB\VID_0BDA&PID_8179\*')
    if($dev.Count -ne 1 -or $dev[0].Status -ne 'OK' -or $dev[0].Service -ne 'WINUSB' -or $dev[0].FriendlyName -ne '802.11n NIC'){throw 'Wi-Fi identity not confirmed'}
    if([regex]::Matches($hosts,'(?i)USB device 0bda:8179\b').Count -ne 1 -or $hosts -ne (ReadLab human-monitor-command @{'command-line'='info usbhost'})){throw 'Unstable or ambiguous host list'}
    $null=ReadLab device_add @{driver='usb-host';id='tahoe-duo-wifi';bus='xhci.0';port='5';vendorid=3034;productid=33145;'reset-on-close'=$false}
    'Wi-Fi hotplug requested; verify actual attachment with a fresh status query.'
+  }
+  if($AttachWifi){
+   if($AttachBluetooth -or $ContinueWithBluetooth -or $EnsureLoopback -or $state -ne 'running' -or $routes.Count -or $usb -match 'Port [56],'){throw 'Not a clean running Wi-Fi trial'}
+   AddLabWifi
    return
   }
   if($AttachBluetooth){
@@ -96,6 +101,13 @@ try {
   $ready=GetLabForward
   if(!$ready){throw 'Forward not confirmed'}
  }
+  if($AttachWifiAfterBluetoothPid){
+   if($q[0].ProcessId -ne $AttachWifiAfterBluetoothPid -or $q[0].CommandLine -cnotmatch '(?:^|\s)-S(?:\s|$)' -or $state -ne 'running' -or !$ready -or $network -notmatch 'virtio-net'){throw 'Not the verified paused-start instance'}
+   if(!$confirmedBt -or $routes.Count -ne 1 -or $usb -match 'Port 5,' -or $seen.Count -ne 5){throw 'Expected only verified Bluetooth on port 6'}
+   if((ReadLab query-status).status -ne 'running' -or !(ReadLab qom-get @{path='/machine/peripheral/tahoe-duo-bt';property='attached'})){throw 'Bluetooth or run state changed'}
+   AddLabWifi
+   return
+  }
   if($ContinueWithBluetooth){
    if(!$confirmedBt -or $routes.Count -ne 1 -or $network -notmatch 'virtio-net' -or (ReadLab query-status).status -ne 'prelaunch'){throw 'Bluetooth prelaunch evidence incomplete; not resuming'}
    if(!(ReadLab qom-get @{path='/machine/peripheral/tahoe-duo-bt';property='attached'})){throw 'Bluetooth no longer attached'}
