@@ -14,6 +14,7 @@ $py='D:\Data\reims-go\plugins\data\reimscommunity.usb-redir\kit-258986204\Window
 - 获准核实实验现场后：`./tools/lab/LabStatus.ps1` **不带开关**，读取 QMP 状态。`Offline` 仅表示没找到对应 QEMU，不能代替进程、端口、设备和介质锁检查。其他参数可能改变运行状态。转发存在不代表 SSH 已就绪，握手超时也不等于启动失败；先只读核对原进程和启动周期，不另开实例。
 - 客体身份：[GuestIdentity.ps1](../tools/lab/GuestIdentity.ps1) 核对本机 `local/guest.pin`、Windows `known_hosts` 唯一 Ed25519 记录和本机环回端口归属。仅用 `Get-LabGuestIdentity` 返回的选项连接；不自动接受新指纹、复制私钥或改用密码。需要核实变更时，先在已确认的实验 Mac 本地核对主机公钥指纹。
 - [LabGuest.ps1](../tools/lab/LabGuest.ps1) 的 `-Report baseline` 查基础状态，`bluetooth` 查控制器、枚举与发现，`airport` 查无线设备链，`n1` 仅用于零实体设备。按实际启动周期取证；客体可能校时，时间变化时核对启动历史或在客体内比较启动会话，不输出身份材料。
+- `./tools/lab/LabGuest.ps1 -Report continuity -Minutes 10` 通过同一身份校验读取 [连续互通摘要](../tools/guest/continuity.py)。只查客体本地接口、内建标记、桥接硬件、隔空播放监听及本地 Bonjour 注册，不浏览局域网设备。日志不早于本次启动，只返回固定域名的错误码计数及状态提示，不登录、不输出设备名或原始日志。提示不等同于故障归因；本地注册不代表跨设备可见。
 
 ## N5 双设备顺序（仅在获准新实验时）
 

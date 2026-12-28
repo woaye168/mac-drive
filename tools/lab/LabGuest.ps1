@@ -1,10 +1,14 @@
 # Read-only reports for the isolated Tahoe guest. No password fallback.
-param([ValidateSet('baseline','bluetooth','airport','n1')][string]$Report='baseline',[ValidateRange(1,120)][int]$Minutes=5)
+param([ValidateSet('baseline','bluetooth','airport','n1','continuity')][string]$Report='baseline',[ValidateRange(1,120)][int]$Minutes=5)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot\GuestIdentity.ps1"
 $session=Get-LabGuestIdentity
 $lab=$session.Lab;$options=$session.Options
 $script=[IO.File]::ReadAllText("$PSScriptRoot\..\guest\Tahoe-Check.sh").Replace("`r",'')
+if($Report -eq 'continuity'){
+ $check=[IO.File]::ReadAllText("$PSScriptRoot\..\guest\continuity.py").Replace("`r",'')
+ $script+="`n/usr/bin/python3 -B - $Minutes <<'END_CONTINUITY'`n$check`nEND_CONTINUITY`n"
+}
 if($Report -in 'airport','n1'){
  $chain=[IO.File]::ReadAllText("$PSScriptRoot\..\guest\airport_chain.py").Replace("`r",'')
  $script+="`nsysctl -n kern.boottime`nuname -r`n/usr/bin/python3 -B - <<'END_AIRPORT_CHAIN'`n$chain`nEND_AIRPORT_CHAIN`n"
